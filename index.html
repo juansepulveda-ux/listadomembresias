@@ -1,794 +1,482 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Clientes por producto y fecha</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clientes por producto</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
-    :root {
-      --bg: #f6f7fb;
-      --card: #ffffff;
-      --text: #1f2937;
-      --muted: #6b7280;
-      --line: #e5e7eb;
-      --accent: #2563eb;
-      --accent-2: #1d4ed8;
-      --ok: #047857;
-      --warn: #b45309;
+    :root{
+      --bg:#f6f7fb;
+      --card:#ffffff;
+      --line:#d9dce7;
+      --text:#1f2937;
+      --muted:#6b7280;
+      --accent:#2563eb;
     }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
-      background: var(--bg);
-      color: var(--text);
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:Arial,Helvetica,sans-serif;
+      background:var(--bg);
+      color:var(--text);
     }
-    .wrap {
-      max-width: 1400px;
-      margin: 0 auto;
-      padding: 24px;
+    .wrap{
+      max-width:1100px;
+      margin:24px auto;
+      padding:0 16px;
     }
-    h1 {
-      margin: 0 0 8px;
-      font-size: 28px;
+    .card{
+      background:var(--card);
+      border:1px solid var(--line);
+      border-radius:14px;
+      padding:18px;
+      margin-bottom:16px;
+      box-shadow:0 2px 10px rgba(0,0,0,.04);
     }
-    .sub {
-      color: var(--muted);
-      margin-bottom: 20px;
+    h1{
+      margin:0 0 8px;
+      font-size:28px;
     }
-    .grid {
-      display: grid;
-      grid-template-columns: 360px 1fr;
-      gap: 20px;
-      align-items: start;
+    .muted{color:var(--muted); font-size:14px}
+    .grid{
+      display:grid;
+      grid-template-columns:1.2fr .8fr;
+      gap:16px;
     }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 18px;
-      padding: 18px;
-      box-shadow: 0 6px 20px rgba(0,0,0,.04);
+    @media (max-width:900px){
+      .grid{grid-template-columns:1fr}
     }
-    .card h2 {
-      margin: 0 0 14px;
-      font-size: 18px;
+    label{
+      display:block;
+      font-weight:bold;
+      margin:10px 0 6px;
     }
-    .section-title {
-      margin: 18px 0 8px;
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: .03em;
+    input[type="file"], input[type="date"], select, button, input[type="text"]{
+      width:100%;
+      padding:10px 12px;
+      border:1px solid var(--line);
+      border-radius:10px;
+      font-size:14px;
+      background:#fff;
     }
-    label {
-      display: block;
-      font-size: 14px;
-      font-weight: 600;
-      margin-bottom: 6px;
+    select[multiple]{
+      min-height:320px;
     }
-    input[type="file"],
-    select,
-    input[type="date"],
-    input[type="text"] {
-      width: 100%;
-      border: 1px solid #d1d5db;
-      background: white;
-      color: var(--text);
-      border-radius: 10px;
-      padding: 10px 12px;
-      font-size: 14px;
+    .row{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:12px;
     }
-    select[multiple] {
-      min-height: 240px;
-      padding: 6px;
+    @media (max-width:700px){
+      .row{grid-template-columns:1fr}
     }
-    .row { margin-bottom: 12px; }
-    .btn-row {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-top: 10px;
+    .btns{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      margin-top:14px;
     }
-    button {
-      border: 0;
-      border-radius: 10px;
-      padding: 10px 14px;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      background: var(--accent);
-      color: white;
+    button{
+      width:auto;
+      cursor:pointer;
+      background:var(--accent);
+      color:#fff;
+      border:none;
+      font-weight:bold;
     }
-    button.secondary {
-      background: #eef2ff;
-      color: #1e3a8a;
-      border: 1px solid #c7d2fe;
+    button.secondary{
+      background:#fff;
+      color:var(--text);
+      border:1px solid var(--line);
     }
-    button.ghost {
-      background: white;
-      color: var(--text);
-      border: 1px solid var(--line);
+    table{
+      width:100%;
+      border-collapse:collapse;
+      margin-top:12px;
+      background:#fff;
     }
-    button:disabled {
-      opacity: .5;
-      cursor: not-allowed;
+    th, td{
+      border:1px solid var(--line);
+      padding:10px;
+      text-align:left;
+      font-size:14px;
     }
-    .hint {
-      font-size: 12px;
-      color: var(--muted);
-      margin-top: 4px;
-      line-height: 1.4;
+    th{background:#f1f5f9}
+    .status{
+      margin-top:10px;
+      font-size:14px;
+      color:var(--muted);
     }
-    .pill {
-      display: inline-flex;
-      align-items: center;
-      border-radius: 999px;
-      background: #eff6ff;
-      color: #1d4ed8;
-      border: 1px solid #bfdbfe;
-      padding: 5px 10px;
-      font-size: 12px;
-      font-weight: 700;
-    }
-    .status {
-      font-size: 14px;
-      line-height: 1.5;
-      color: var(--muted);
-    }
-    .status strong { color: var(--text); }
-    .kpis {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0,1fr));
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-    .kpi {
-      background: white;
-      border: 1px solid var(--line);
-      border-radius: 16px;
-      padding: 16px;
-      box-shadow: 0 6px 20px rgba(0,0,0,.03);
-    }
-    .kpi .label {
-      font-size: 12px;
-      color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: .03em;
-      margin-bottom: 8px;
-    }
-    .kpi .value {
-      font-size: 28px;
-      font-weight: 800;
-    }
-    .table-wrap {
-      overflow: auto;
-      border: 1px solid var(--line);
-      border-radius: 16px;
-      background: white;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      min-width: 980px;
-    }
-    thead th {
-      position: sticky;
-      top: 0;
-      background: #f9fafb;
-      z-index: 1;
-      border-bottom: 1px solid var(--line);
-      font-size: 13px;
-      text-align: left;
-      padding: 12px;
-      white-space: nowrap;
-    }
-    tbody td {
-      border-top: 1px solid var(--line);
-      padding: 10px 12px;
-      font-size: 14px;
-      vertical-align: top;
-    }
-    tbody tr:hover { background: #fafcff; }
-    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-    .muted { color: var(--muted); }
-    .toolbar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 12px;
-      flex-wrap: wrap;
-    }
-    .small {
-      font-size: 12px;
-      color: var(--muted);
-    }
-    .emails-box {
-      width: 100%;
-      min-height: 88px;
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 10px 12px;
-      background: #fbfbfd;
-      font-size: 13px;
-      line-height: 1.5;
-      word-break: break-all;
-    }
-    @media (max-width: 1050px) {
-      .grid { grid-template-columns: 1fr; }
-      .kpis { grid-template-columns: repeat(2, minmax(0,1fr)); }
-    }
-    @media (max-width: 640px) {
-      .wrap { padding: 14px; }
-      .kpis { grid-template-columns: 1fr; }
-      h1 { font-size: 22px; }
+    .small-actions{
+      display:flex;
+      gap:8px;
+      margin-top:8px;
+      flex-wrap:wrap;
     }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <h1>Clientes por producto y fecha</h1>
-    <div class="sub">Carga tu Excel, elige varios productos, define una fecha desde y obtén el listado único de clientes con correo para usarlo en GitHub Pages.</div>
+    <div class="card">
+      <h1>Listado simple de clientes</h1>
+      <div class="muted">Carga el Excel, selecciona uno o más planes y una fecha desde. La salida contiene <strong>Correo electrónico</strong>, <strong>Alumno</strong> y <strong>Fecha última compra</strong>.</div>
+    </div>
 
     <div class="grid">
       <div class="card">
-        <h2>Filtros</h2>
+        <label for="fileInput">Archivo Excel o CSV</label>
+        <input id="fileInput" type="file" accept=".xlsx,.xls,.csv" />
 
         <div class="row">
-          <label for="fileInput">Archivo Excel o CSV</label>
-          <input id="fileInput" type="file" accept=".xlsx,.xls,.csv" />
-          <div class="hint">Funciona con la estructura de columnas como tu ejemplo: Fecha de creación, Alumno, Correo electrónico, Plan y Grupo para excel.</div>
+          <div>
+            <label for="sheetSelect">Hoja</label>
+            <select id="sheetSelect" disabled></select>
+          </div>
+          <div>
+            <label for="dateFrom">Fecha desde</label>
+            <input id="dateFrom" type="date" />
+          </div>
         </div>
 
-        <div class="row">
-          <label for="sheetSelect">Hoja</label>
-          <select id="sheetSelect" disabled></select>
+        <label for="planSearch">Buscar plan</label>
+        <input id="planSearch" type="text" placeholder="Escribe para filtrar planes..." disabled />
+
+        <div class="small-actions">
+          <button type="button" class="secondary" id="selectAllBtn" disabled>Seleccionar todo</button>
+          <button type="button" class="secondary" id="clearPlansBtn" disabled>Limpiar</button>
         </div>
 
-        <div class="section-title">Columnas</div>
+        <label for="planSelect">Planes</label>
+        <select id="planSelect" multiple disabled></select>
 
-        <div class="row">
-          <label for="dateCol">Fecha</label>
-          <select id="dateCol" disabled></select>
-        </div>
-        <div class="row">
-          <label for="clientCol">Cliente</label>
-          <select id="clientCol" disabled></select>
-        </div>
-        <div class="row">
-          <label for="emailCol">Correo</label>
-          <select id="emailCol" disabled></select>
-        </div>
-        <div class="row">
-          <label for="productCol">Producto</label>
-          <select id="productCol" disabled></select>
-          <div class="hint">Por defecto intenta usar <strong>Plan</strong>. También puedes cambiar a <strong>Grupo para excel</strong> si te sirve más.</div>
-        </div>
-
-        <div class="section-title">Selección</div>
-
-        <div class="row">
-          <label for="fromDate">Fecha desde</label>
-          <input id="fromDate" type="date" disabled />
-        </div>
-
-        <div class="row">
-          <label for="productSearch">Buscar producto</label>
-          <input id="productSearch" type="text" placeholder="Escribe para filtrar la lista de productos" disabled />
-        </div>
-
-        <div class="row">
-          <label for="productList">Productos</label>
-          <select id="productList" multiple disabled></select>
-          <div class="hint">Usa Ctrl/Cmd o Shift para seleccionar varios. También puedes usar los botones de abajo.</div>
-        </div>
-
-        <div class="btn-row">
-          <button id="selectAllBtn" class="secondary" disabled>Seleccionar visibles</button>
-          <button id="clearProductsBtn" class="ghost" disabled>Limpiar selección</button>
+        <div class="btns">
           <button id="runBtn" disabled>Generar listado</button>
         </div>
 
-        <div class="section-title">Exportación</div>
-        <div class="btn-row">
-          <button id="copyEmailsBtn" class="secondary" disabled>Copiar correos</button>
-          <button id="downloadCsvBtn" class="secondary" disabled>Descargar CSV</button>
-        </div>
-
-        <div class="section-title">Correos</div>
-        <div id="emailsBox" class="emails-box muted">Aquí aparecerán los correos únicos separados por punto y coma.</div>
+        <div id="status" class="status">Esperando archivo...</div>
       </div>
 
-      <div>
-        <div class="kpis">
-          <div class="kpi">
-            <div class="label">Filas cargadas</div>
-            <div class="value" id="kpiRows">0</div>
-          </div>
-          <div class="kpi">
-            <div class="label">Productos seleccionados</div>
-            <div class="value" id="kpiProducts">0</div>
-          </div>
-          <div class="kpi">
-            <div class="label">Clientes únicos</div>
-            <div class="value" id="kpiClients">0</div>
-          </div>
-          <div class="kpi">
-            <div class="label">Compras coincidentes</div>
-            <div class="value" id="kpiPurchases">0</div>
-          </div>
+      <div class="card">
+        <div><strong>Resultado</strong></div>
+        <div class="small-actions">
+          <button id="copyBtn" class="secondary" disabled>Copiar para Excel</button>
+          <button id="xlsxBtn" class="secondary" disabled>Descargar XLSX</button>
+          <button id="csvBtn" class="secondary" disabled>Descargar CSV</button>
         </div>
-
-        <div class="card" style="margin-bottom:16px;">
-          <div class="toolbar">
-            <h2 style="margin:0;">Resultado</h2>
-            <span class="pill" id="statusPill">Sin archivo</span>
-          </div>
-          <div id="statusText" class="status">Carga un archivo para comenzar.</div>
-        </div>
-
-        <div class="card">
-          <div class="toolbar">
-            <div>
-              <h2 style="margin:0 0 4px;">Listado de clientes</h2>
-              <div class="small">Se agrupa por cliente + correo. Si un cliente compró varios productos seleccionados, se consolida en una sola fila.</div>
-            </div>
-          </div>
-          <div class="table-wrap">
-            <table id="resultsTable">
-              <thead>
-                <tr>
-                  <th>Cliente</th>
-                  <th>Correo</th>
-                  <th>Primera compra</th>
-                  <th>Última compra</th>
-                  <th>Compras coincidentes</th>
-                  <th>Productos coincidentes</th>
-                </tr>
-              </thead>
-              <tbody id="resultsBody">
-                <tr><td colspan="6" class="muted">Sin resultados.</td></tr>
-              </tbody>
-            </table>
-          </div>
+        <div id="resultInfo" class="status">Sin resultados todavía.</div>
+        <div style="overflow:auto; max-height:600px;">
+          <table id="resultTable">
+            <thead>
+              <tr>
+                <th>Correo electrónico</th>
+                <th>Alumno</th>
+                <th>Última compra</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
         </div>
       </div>
     </div>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script>
-    const state = {
-      workbook: null,
-      rawRows: [],
-      rows: [],
-      headers: [],
-      filteredProducts: [],
-      results: []
+    const requiredColumns = {
+      fecha: ['Fecha de creación', 'Fecha creación', 'Fecha'],
+      plan: ['Plan'],
+      alumno: ['Alumno'],
+      correo: ['Correo electrónico', 'Correo electronico', 'Correo']
     };
 
-    const els = {
+    let workbook = null;
+    let currentRows = [];
+    let currentResults = [];
+    let allPlans = [];
+
+    const el = {
       fileInput: document.getElementById('fileInput'),
       sheetSelect: document.getElementById('sheetSelect'),
-      dateCol: document.getElementById('dateCol'),
-      clientCol: document.getElementById('clientCol'),
-      emailCol: document.getElementById('emailCol'),
-      productCol: document.getElementById('productCol'),
-      fromDate: document.getElementById('fromDate'),
-      productSearch: document.getElementById('productSearch'),
-      productList: document.getElementById('productList'),
-      selectAllBtn: document.getElementById('selectAllBtn'),
-      clearProductsBtn: document.getElementById('clearProductsBtn'),
+      dateFrom: document.getElementById('dateFrom'),
+      planSearch: document.getElementById('planSearch'),
+      planSelect: document.getElementById('planSelect'),
       runBtn: document.getElementById('runBtn'),
-      copyEmailsBtn: document.getElementById('copyEmailsBtn'),
-      downloadCsvBtn: document.getElementById('downloadCsvBtn'),
-      emailsBox: document.getElementById('emailsBox'),
-      statusPill: document.getElementById('statusPill'),
-      statusText: document.getElementById('statusText'),
-      resultsBody: document.getElementById('resultsBody'),
-      kpiRows: document.getElementById('kpiRows'),
-      kpiProducts: document.getElementById('kpiProducts'),
-      kpiClients: document.getElementById('kpiClients'),
-      kpiPurchases: document.getElementById('kpiPurchases')
+      status: document.getElementById('status'),
+      resultInfo: document.getElementById('resultInfo'),
+      tbody: document.querySelector('#resultTable tbody'),
+      copyBtn: document.getElementById('copyBtn'),
+      xlsxBtn: document.getElementById('xlsxBtn'),
+      csvBtn: document.getElementById('csvBtn'),
+      selectAllBtn: document.getElementById('selectAllBtn'),
+      clearPlansBtn: document.getElementById('clearPlansBtn')
     };
 
-    const likely = {
-      date: ['Fecha de creación', 'Fecha', 'Fecha creacion', 'Creation Date'],
-      client: ['Alumno', 'Cliente', 'Nombre', 'Customer'],
-      email: ['Correo electrónico', 'Correo electronico', 'Email', 'Correo'],
-      product: ['Plan', 'Producto', 'Product', 'Grupo para excel']
-    };
-
-    function setStatus(text, pillText = 'Listo') {
-      els.statusText.innerHTML = text;
-      els.statusPill.textContent = pillText;
-    }
-
-    function enableControls(enabled) {
-      [
-        els.sheetSelect, els.dateCol, els.clientCol, els.emailCol, els.productCol,
-        els.fromDate, els.productSearch, els.productList,
-        els.selectAllBtn, els.clearProductsBtn, els.runBtn
-      ].forEach(el => el.disabled = !enabled);
-    }
-
-    function normalizeHeader(s) {
+    function normalize(s){
       return String(s ?? '')
         .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/\s+/g, ' ')
+        .replace(/[\u0300-\u036f]/g,'')
         .trim()
         .toLowerCase();
     }
 
-    function fillSelect(selectEl, values) {
-      selectEl.innerHTML = '';
-      values.forEach(v => {
-        const opt = document.createElement('option');
-        opt.value = v;
-        opt.textContent = v;
-        selectEl.appendChild(opt);
-      });
-    }
-
-    function guessHeader(headers, candidates) {
-      const normalized = headers.map(h => ({ original: h, n: normalizeHeader(h) }));
-      for (const cand of candidates) {
-        const nCand = normalizeHeader(cand);
-        const exact = normalized.find(h => h.n === nCand);
-        if (exact) return exact.original;
+    function findColumn(row, options){
+      const keys = Object.keys(row || {});
+      for(const opt of options){
+        const target = normalize(opt);
+        const found = keys.find(k => normalize(k) === target);
+        if(found) return found;
       }
-      for (const cand of candidates) {
-        const nCand = normalizeHeader(cand);
-        const partial = normalized.find(h => h.n.includes(nCand) || nCand.includes(h.n));
-        if (partial) return partial.original;
-      }
-      return headers[0] || '';
-    }
-
-    function parseDateValue(value) {
-      if (value == null || value === '') return null;
-
-      if (value instanceof Date && !isNaN(value)) {
-        return new Date(value.getFullYear(), value.getMonth(), value.getDate());
-      }
-
-      if (typeof value === 'number' && Number.isFinite(value)) {
-        const parsed = XLSX.SSF.parse_date_code(value);
-        if (parsed && parsed.y) return new Date(parsed.y, parsed.m - 1, parsed.d);
-      }
-
-      const str = String(value).trim();
-      if (!str) return null;
-
-      if (/^\d{4}-\d{2}-\d{2}$/.test(str)) {
-        const [y, m, d] = str.split('-').map(Number);
-        return new Date(y, m - 1, d);
-      }
-
-      if (/^\d{2}\/\d{2}\/\d{4}$/.test(str)) {
-        const [d, m, y] = str.split('/').map(Number);
-        return new Date(y, m - 1, d);
-      }
-
-      const maybe = new Date(str);
-      if (!isNaN(maybe)) return new Date(maybe.getFullYear(), maybe.getMonth(), maybe.getDate());
-
       return null;
     }
 
-    function formatDate(date) {
-      if (!(date instanceof Date) || isNaN(date)) return '';
+    function parseExcelDate(value){
+      if(value == null || value === '') return null;
+      if(value instanceof Date && !isNaN(value)) return value;
+      if(typeof value === 'number'){
+        const parsed = XLSX.SSF.parse_date_code(value);
+        if(parsed){
+          return new Date(parsed.y, parsed.m - 1, parsed.d, parsed.H || 0, parsed.M || 0, parsed.S || 0);
+        }
+      }
+      const str = String(value).trim();
+      if(!str) return null;
+
+      if(/^\d{4}-\d{2}-\d{2}/.test(str)){
+        const d = new Date(str);
+        if(!isNaN(d)) return d;
+      }
+
+      const m = str.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{2,4})(.*)$/);
+      if(m){
+        let day = Number(m[1]);
+        let month = Number(m[2]);
+        let year = Number(m[3]);
+        if(year < 100) year += 2000;
+        return new Date(year, month - 1, day);
+      }
+
+      const d = new Date(str);
+      return isNaN(d) ? null : d;
+    }
+
+    function formatDateForInput(date){
       const y = date.getFullYear();
-      const m = String(date.getMonth() + 1).padStart(2, '0');
-      const d = String(date.getDate()).padStart(2, '0');
+      const m = String(date.getMonth()+1).padStart(2,'0');
+      const d = String(date.getDate()).padStart(2,'0');
       return `${y}-${m}-${d}`;
     }
 
-    function cleanText(v) {
-      return String(v ?? '').replace(/\s+/g, ' ').trim();
+    function dateOnly(date){
+      return new Date(date.getFullYear(), date.getMonth(), date.getDate());
     }
 
-    function setDateMinMax(rows, dateField) {
-      const dates = rows
-        .map(r => parseDateValue(r[dateField]))
-        .filter(Boolean)
-        .sort((a, b) => a - b);
+    function formatDateDisplay(date){
+      const d = dateOnly(date);
+      const day = String(d.getDate()).padStart(2,'0');
+      const month = String(d.getMonth()+1).padStart(2,'0');
+      const year = d.getFullYear();
+      return `${year}-${month}-${day}`;
+    }
 
-      if (!dates.length) {
-        els.fromDate.value = '';
-        els.fromDate.min = '';
-        els.fromDate.max = '';
+    function loadSheet(sheetName){
+      const ws = workbook.Sheets[sheetName];
+      const rows = XLSX.utils.sheet_to_json(ws, {defval:''});
+      if(!rows.length){
+        currentRows = [];
+        allPlans = [];
+        renderPlans([]);
+        el.status.textContent = 'La hoja está vacía.';
+        setRunEnabled(false);
         return;
       }
-      els.fromDate.min = formatDate(dates[0]);
-      els.fromDate.max = formatDate(dates[dates.length - 1]);
-      els.fromDate.value = formatDate(dates[0]);
-    }
 
-    function readCurrentSheet() {
-      const sheetName = els.sheetSelect.value;
-      if (!sheetName || !state.workbook) return;
-      const ws = state.workbook.Sheets[sheetName];
-      const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
-      state.rawRows = rows;
-      state.headers = rows.length ? Object.keys(rows[0]) : [];
+      const fechaCol = findColumn(rows[0], requiredColumns.fecha);
+      const planCol = findColumn(rows[0], requiredColumns.plan);
+      const alumnoCol = findColumn(rows[0], requiredColumns.alumno);
+      const correoCol = findColumn(rows[0], requiredColumns.correo);
 
-      fillSelect(els.dateCol, state.headers);
-      fillSelect(els.clientCol, state.headers);
-      fillSelect(els.emailCol, state.headers);
-      fillSelect(els.productCol, state.headers);
-
-      if (state.headers.length) {
-        els.dateCol.value = guessHeader(state.headers, likely.date);
-        els.clientCol.value = guessHeader(state.headers, likely.client);
-        els.emailCol.value = guessHeader(state.headers, likely.email);
-        els.productCol.value = guessHeader(state.headers, likely.product);
+      if(!fechaCol || !planCol || !alumnoCol || !correoCol){
+        currentRows = [];
+        allPlans = [];
+        renderPlans([]);
+        setRunEnabled(false);
+        el.status.textContent = 'No encontré las columnas necesarias. Deben existir: Fecha de creación, Plan, Alumno y Correo electrónico.';
+        return;
       }
 
-      rebuildDatasetPreview();
-      setStatus(
-        `<strong>Archivo cargado.</strong> Hoja actual: <strong>${escapeHtml(sheetName)}</strong>. ` +
-        `Se detectaron <strong>${rows.length.toLocaleString('es-CL')}</strong> filas.`
-      );
+      currentRows = rows.map(r => ({
+        fecha: parseExcelDate(r[fechaCol]),
+        plan: String(r[planCol] ?? '').trim(),
+        alumno: String(r[alumnoCol] ?? '').trim(),
+        correo: String(r[correoCol] ?? '').trim()
+      })).filter(r => r.plan && r.alumno && r.correo && r.fecha instanceof Date && !isNaN(r.fecha));
+
+      allPlans = [...new Set(currentRows.map(r => r.plan))].sort((a,b) => a.localeCompare(b, 'es'));
+      renderPlans(allPlans);
+      setRunEnabled(currentRows.length > 0 && allPlans.length > 0);
+
+      if(currentRows.length){
+        const minDate = new Date(Math.min(...currentRows.map(r => r.fecha.getTime())));
+        el.dateFrom.value = formatDateForInput(minDate);
+      }
+
+      el.status.textContent = `Hoja cargada: ${currentRows.length.toLocaleString('es-CL')} filas válidas | ${allPlans.length.toLocaleString('es-CL')} planes`;
     }
 
-    function rebuildDatasetPreview() {
-      const dateField = els.dateCol.value;
-      const productField = els.productCol.value;
-      state.rows = state.rawRows.map(r => ({ ...r, __date: parseDateValue(r[dateField]) }));
-      els.kpiRows.textContent = state.rows.length.toLocaleString('es-CL');
-      setDateMinMax(state.rows, dateField);
-      rebuildProductList(productField);
-      clearResults();
-    }
-
-    function rebuildProductList(productField) {
-      const search = normalizeHeader(els.productSearch.value);
-      const uniqueProducts = [...new Set(
-        state.rows
-          .map(r => cleanText(r[productField]))
-          .filter(Boolean)
-      )].sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
-
-      state.filteredProducts = uniqueProducts.filter(p => normalizeHeader(p).includes(search));
-      const selected = new Set([...els.productList.selectedOptions].map(o => o.value));
-      els.productList.innerHTML = '';
-
-      state.filteredProducts.forEach(p => {
+    function renderPlans(plans){
+      const selected = new Set(getSelectedPlans());
+      el.planSelect.innerHTML = '';
+      for(const plan of plans){
         const opt = document.createElement('option');
-        opt.value = p;
-        opt.textContent = p;
-        if (selected.has(p)) opt.selected = true;
-        els.productList.appendChild(opt);
-      });
-
-      els.kpiProducts.textContent = [...els.productList.selectedOptions].length.toLocaleString('es-CL');
+        opt.value = plan;
+        opt.textContent = plan;
+        if(selected.has(plan)) opt.selected = true;
+        el.planSelect.appendChild(opt);
+      }
+      const disabled = plans.length === 0;
+      el.planSelect.disabled = disabled;
+      el.planSearch.disabled = disabled;
+      el.selectAllBtn.disabled = disabled;
+      el.clearPlansBtn.disabled = disabled;
     }
 
-    function getSelectedProducts() {
-      return [...els.productList.selectedOptions].map(o => o.value);
+    function getSelectedPlans(){
+      return Array.from(el.planSelect.selectedOptions).map(o => o.value);
     }
 
-    function runFilter() {
-      const dateField = els.dateCol.value;
-      const clientField = els.clientCol.value;
-      const emailField = els.emailCol.value;
-      const productField = els.productCol.value;
-      const selectedProducts = new Set(getSelectedProducts());
-      const fromDate = els.fromDate.value ? parseDateValue(els.fromDate.value) : null;
+    function setRunEnabled(enabled){
+      el.runBtn.disabled = !enabled;
+    }
 
-      if (!dateField || !clientField || !emailField || !productField) {
-        setStatus('Faltan columnas por configurar.', 'Revisar');
+    function generateResults(){
+      const selectedPlans = new Set(getSelectedPlans());
+      if(!selectedPlans.size){
+        alert('Selecciona al menos un plan.');
         return;
       }
-      if (!selectedProducts.size) {
-        setStatus('Selecciona al menos un producto.', 'Revisar');
+      if(!el.dateFrom.value){
+        alert('Ingresa una fecha desde.');
         return;
       }
+      const from = dateOnly(new Date(el.dateFrom.value + 'T00:00:00'));
+      const map = new Map();
 
-      const matchedRows = state.rows.filter(r => {
-        const d = r.__date;
-        const prod = cleanText(r[productField]);
-        if (!d) return false;
-        if (fromDate && d < fromDate) return false;
-        if (!selectedProducts.has(prod)) return false;
-        return true;
-      });
-
-      const grouped = new Map();
-      matchedRows.forEach(r => {
-        const client = cleanText(r[clientField]);
-        const email = cleanText(r[emailField]).toLowerCase();
-        if (!client && !email) return;
-        const key = `${client}|||${email}`;
-        const d = r.__date;
-        const prod = cleanText(r[productField]);
-
-        if (!grouped.has(key)) {
-          grouped.set(key, {
-            cliente: client,
-            correo: email,
-            primeraCompra: d,
-            ultimaCompra: d,
-            compras: 1,
-            productos: new Set(prod ? [prod] : [])
+      for(const row of currentRows){
+        if(dateOnly(row.fecha) < from) continue;
+        if(!selectedPlans.has(row.plan)) continue;
+        const key = `${row.correo.toLowerCase()}|${row.alumno.toLowerCase()}`;
+        if(!map.has(key)){
+          map.set(key, {
+            'Correo electrónico': row.correo,
+            'Alumno': row.alumno,
+            '_ultimaCompra': row.fecha
           });
         } else {
-          const item = grouped.get(key);
-          if (d < item.primeraCompra) item.primeraCompra = d;
-          if (d > item.ultimaCompra) item.ultimaCompra = d;
-          item.compras += 1;
-          if (prod) item.productos.add(prod);
+          const cur = map.get(key);
+          if(row.fecha > cur._ultimaCompra){
+            cur._ultimaCompra = row.fecha;
+          }
         }
-      });
-
-      state.results = [...grouped.values()]
-        .map(r => ({
-          ...r,
-          productosTexto: [...r.productos].sort((a,b) => a.localeCompare(b, 'es', { sensitivity: 'base' })).join(' | ')
-        }))
-        .sort((a, b) => {
-          const ua = b.ultimaCompra - a.ultimaCompra;
-          if (ua !== 0) return ua;
-          return a.cliente.localeCompare(b.cliente, 'es', { sensitivity: 'base' });
-        });
-
-      renderResults(matchedRows.length, selectedProducts.size, fromDate, productField);
-    }
-
-    function renderResults(totalPurchases, selectedCount, fromDate, productField) {
-      const rows = state.results;
-      els.kpiProducts.textContent = selectedCount.toLocaleString('es-CL');
-      els.kpiClients.textContent = rows.length.toLocaleString('es-CL');
-      els.kpiPurchases.textContent = totalPurchases.toLocaleString('es-CL');
-
-      if (!rows.length) {
-        els.resultsBody.innerHTML = '<tr><td colspan="6" class="muted">No se encontraron clientes con esos filtros.</td></tr>';
-        els.emailsBox.textContent = 'Sin correos.';
-        els.emailsBox.classList.add('muted');
-        els.copyEmailsBtn.disabled = true;
-        els.downloadCsvBtn.disabled = true;
-        setStatus(
-          `No hubo coincidencias para <strong>${selectedCount}</strong> producto(s)` +
-          (fromDate ? ` desde <strong>${formatDate(fromDate)}</strong>` : '') +
-          `.`,
-          'Sin resultados'
-        );
-        return;
       }
 
-      els.resultsBody.innerHTML = rows.map(r => `
-        <tr>
-          <td>${escapeHtml(r.cliente || '(sin nombre)')}</td>
-          <td class="mono">${escapeHtml(r.correo || '(sin correo)')}</td>
-          <td>${formatDate(r.primeraCompra)}</td>
-          <td>${formatDate(r.ultimaCompra)}</td>
-          <td>${r.compras.toLocaleString('es-CL')}</td>
-          <td>${escapeHtml(r.productosTexto)}</td>
-        </tr>
-      `).join('');
-
-      const emails = [...new Set(rows.map(r => r.correo).filter(Boolean))].sort((a,b) => a.localeCompare(b));
-      els.emailsBox.textContent = emails.join('; ');
-      els.emailsBox.classList.remove('muted');
-      els.copyEmailsBtn.disabled = emails.length === 0;
-      els.downloadCsvBtn.disabled = false;
-
-      setStatus(
-        `<strong>${rows.length.toLocaleString('es-CL')}</strong> cliente(s) únicos, ` +
-        `<strong>${totalPurchases.toLocaleString('es-CL')}</strong> compra(s) coincidente(s), ` +
-        `<strong>${selectedCount.toLocaleString('es-CL')}</strong> producto(s) seleccionados en ` +
-        `<strong>${escapeHtml(productField)}</strong>` +
-        (fromDate ? `, desde <strong>${formatDate(fromDate)}</strong>.` : '.'),
-        'Resultados'
-      );
-    }
-
-    function clearResults() {
-      state.results = [];
-      els.resultsBody.innerHTML = '<tr><td colspan="6" class="muted">Sin resultados.</td></tr>';
-      els.emailsBox.textContent = 'Aquí aparecerán los correos únicos separados por punto y coma.';
-      els.emailsBox.classList.add('muted');
-      els.copyEmailsBtn.disabled = true;
-      els.downloadCsvBtn.disabled = true;
-      els.kpiClients.textContent = '0';
-      els.kpiPurchases.textContent = '0';
-    }
-
-    function escapeHtml(text) {
-      return String(text ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
-    }
-
-    function downloadCsv() {
-      if (!state.results.length) return;
-      const header = ['Cliente', 'Correo', 'Primera compra', 'Última compra', 'Compras coincidentes', 'Productos coincidentes'];
-      const lines = [header.join(',')];
-      state.results.forEach(r => {
-        lines.push([
-          csvCell(r.cliente),
-          csvCell(r.correo),
-          csvCell(formatDate(r.primeraCompra)),
-          csvCell(formatDate(r.ultimaCompra)),
-          csvCell(r.compras),
-          csvCell(r.productosTexto)
-        ].join(','));
+      currentResults = Array.from(map.values()).map(r => ({
+        'Correo electrónico': r['Correo electrónico'],
+        'Alumno': r['Alumno'],
+        'Última compra': formatDateDisplay(r._ultimaCompra)
+      })).sort((a,b) => {
+        const c1 = a['Correo electrónico'].localeCompare(b['Correo electrónico'], 'es');
+        if(c1 !== 0) return c1;
+        return a['Alumno'].localeCompare(b['Alumno'], 'es');
       });
-      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
+
+      renderResults();
+    }
+
+    function renderResults(){
+      el.tbody.innerHTML = '';
+      for(const row of currentResults){
+        const tr = document.createElement('tr');
+        const td1 = document.createElement('td');
+        const td2 = document.createElement('td');
+        const td3 = document.createElement('td');
+        td1.textContent = row['Correo electrónico'];
+        td2.textContent = row['Alumno'];
+        td3.textContent = row['Última compra'];
+        tr.appendChild(td1);
+        tr.appendChild(td2);
+        tr.appendChild(td3);
+        el.tbody.appendChild(tr);
+      }
+      const n = currentResults.length;
+      el.resultInfo.textContent = n ? `${n.toLocaleString('es-CL')} cliente(s) encontrados.` : 'Sin resultados.';
+      el.copyBtn.disabled = n === 0;
+      el.xlsxBtn.disabled = n === 0;
+      el.csvBtn.disabled = n === 0;
+    }
+
+    async function copyResults(){
+      const lines = ['Correo electrónico\tAlumno\tÚltima compra'];
+      for(const r of currentResults){
+        lines.push(`${r['Correo electrónico']}\t${r['Alumno']}\t${r['Última compra']}`);
+      }
+      await navigator.clipboard.writeText(lines.join('\n'));
+      alert('Copiado. Puedes pegarlo directo en Excel.');
+    }
+
+    function downloadXlsx(){
+      const ws = XLSX.utils.json_to_sheet(currentResults);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Clientes');
+      XLSX.writeFile(wb, 'clientes_filtrados.xlsx');
+    }
+
+    function downloadCsv(){
+      const ws = XLSX.utils.json_to_sheet(currentResults);
+      const csv = XLSX.utils.sheet_to_csv(ws);
+      const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
       const a = document.createElement('a');
-      a.href = url;
-      a.download = `clientes_productos_${new Date().toISOString().slice(0,10)}.csv`;
-      document.body.appendChild(a);
+      a.href = URL.createObjectURL(blob);
+      a.download = 'clientes_filtrados.csv';
       a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
+      URL.revokeObjectURL(a.href);
     }
 
-    function csvCell(v) {
-      const s = String(v ?? '');
-      return '"' + s.replace(/"/g, '""') + '"';
-    }
-
-    async function copyEmails() {
-      const txt = els.emailsBox.textContent.trim();
-      if (!txt || txt === 'Sin correos.') return;
-      try {
-        await navigator.clipboard.writeText(txt);
-        const prev = els.copyEmailsBtn.textContent;
-        els.copyEmailsBtn.textContent = 'Copiado';
-        setTimeout(() => els.copyEmailsBtn.textContent = prev, 1200);
-      } catch {
-        alert('No se pudieron copiar los correos automáticamente.');
-      }
-    }
-
-    els.fileInput.addEventListener('change', async (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      try {
-        const data = await file.arrayBuffer();
-        state.workbook = XLSX.read(data, { type: 'array', cellDates: true });
-        fillSelect(els.sheetSelect, state.workbook.SheetNames);
-        els.sheetSelect.disabled = false;
-        enableControls(true);
-        readCurrentSheet();
-      } catch (err) {
-        console.error(err);
-        setStatus('No se pudo leer el archivo. Revisa que sea un Excel o CSV válido.', 'Error');
-        enableControls(false);
-      }
+    el.fileInput.addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if(!file) return;
+      el.status.textContent = 'Leyendo archivo...';
+      const data = await file.arrayBuffer();
+      workbook = XLSX.read(data, {type:'array'});
+      el.sheetSelect.innerHTML = '';
+      workbook.SheetNames.forEach(name => {
+        const opt = document.createElement('option');
+        opt.value = name;
+        opt.textContent = name;
+        el.sheetSelect.appendChild(opt);
+      });
+      el.sheetSelect.disabled = false;
+      loadSheet(workbook.SheetNames[0]);
     });
 
-    els.sheetSelect.addEventListener('change', readCurrentSheet);
-    [els.dateCol, els.clientCol, els.emailCol, els.productCol].forEach(el => {
-      el.addEventListener('change', rebuildDatasetPreview);
+    el.sheetSelect.addEventListener('change', () => loadSheet(el.sheetSelect.value));
+    el.runBtn.addEventListener('click', generateResults);
+    el.copyBtn.addEventListener('click', copyResults);
+    el.xlsxBtn.addEventListener('click', downloadXlsx);
+    el.csvBtn.addEventListener('click', downloadCsv);
+
+    el.selectAllBtn.addEventListener('click', () => {
+      Array.from(el.planSelect.options).forEach(o => o.selected = true);
     });
 
-    els.productSearch.addEventListener('input', () => rebuildProductList(els.productCol.value));
-    els.productList.addEventListener('change', () => {
-      els.kpiProducts.textContent = getSelectedProducts().length.toLocaleString('es-CL');
+    el.clearPlansBtn.addEventListener('click', () => {
+      Array.from(el.planSelect.options).forEach(o => o.selected = false);
     });
 
-    els.selectAllBtn.addEventListener('click', () => {
-      [...els.productList.options].forEach(o => o.selected = true);
-      els.kpiProducts.textContent = getSelectedProducts().length.toLocaleString('es-CL');
+    el.planSearch.addEventListener('input', () => {
+      const q = normalize(el.planSearch.value);
+      const filtered = !q ? allPlans : allPlans.filter(p => normalize(p).includes(q));
+      renderPlans(filtered);
     });
-
-    els.clearProductsBtn.addEventListener('click', () => {
-      [...els.productList.options].forEach(o => o.selected = false);
-      els.kpiProducts.textContent = '0';
-    });
-
-    els.runBtn.addEventListener('click', runFilter);
-    els.copyEmailsBtn.addEventListener('click', copyEmails);
-    els.downloadCsvBtn.addEventListener('click', downloadCsv);
   </script>
 </body>
 </html>
